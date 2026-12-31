@@ -18,6 +18,7 @@ public static class SchedulerManager
 
     public static void RegisterEvents()
     {
+        _timer.RegisterYearly<NewYearPresenter>(new DateTime(1, 1, 1, 0, 0, 0));
         _timer.RegisterDaily<DailyResetPresenter>(TimeManager.DailyResetTime);
         _timer.RegisterMonthly<MonthlyResetPresenter>(TimeManager.MonthlyResetDay, TimeManager.DailyResetTime);
         _timer.RegisterOn<SlotConditionRefreshPresenter>(x => x.Minute is 0);
