@@ -51,22 +51,24 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     needs: build-and-push
+    environment: production
     permissions:
       packages: read
 
     steps:
     - name: Deploy to VPS
-      uses: appleboy/ssh-action@v1.0.3
-      with:
-        host: ${{ secrets.VPS_HOST }}
-        username: ${{ secrets.VPS_USERNAME }}
-        key: ${{ secrets.VPS_SSH_KEY }}
-        port: ${{ secrets.VPS_PORT }}
-        envs: GITHUB_TOKEN,GITHUB_ACTOR
-        script: |
-          echo $GITHUB_TOKEN | docker login ghcr.io -u $GITHUB_ACTOR --password-stdin
-          cd ~/services/king
-          make deploy
       env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        GITHUB_ACTOR: ${{ github.actor }}
+        GH_TOKEN: ${{ github.token }}
+        VPS_HOST: ${{ secrets.VPS_HOST }}
+        VPS_PORT: ${{ secrets.VPS_PORT }}
+        VPS_USERNAME: ${{ secrets.VPS_USERNAME }}
+        VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        VPS_HOST_KEY: ${{ secrets.VPS_HOST_KEY }}
+      run: |
+        umask 077
+        echo "$VPS_SSH_KEY" > "$RUNNER_TEMP/king"
+        echo "king-vps $VPS_HOST_KEY" > "$RUNNER_TEMP/known_hosts"
+        printf '%s\n%s\n' "$GITHUB_ACTOR" "$GH_TOKEN" |
+          ssh -T -i "$RUNNER_TEMP/king" -p "$VPS_PORT" \
+            -o BatchMode=yes -o StrictHostKeyChecking=yes -o HostKeyAlias=king-vps \
+            -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" "$VPS_USERNAME@$VPS_HOST"
